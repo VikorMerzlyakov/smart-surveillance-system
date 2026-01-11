@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+pip-log.txt
+pip-delete-this-directory.txt
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.log
+.DS_Store
+.hg
+.git
+
+# Go
+*.exe
+*.dll
+*.so
+*.out
+.vscode/
+.idea/
+
+# Данные
+recording/
+models/
+*.onnx
+*.weights
+*.pb
+*.pbtxt
+*.jpg
+*.png
+*.mp4
+*.avi
+
+# Кэши
+C:\ml-cache\
