@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+option go_package = "./proto/db";
+package db;
+
+service DatabaseService {
+    //получаем все енкодинги из бд лиц
+    rpc GetKnownEncodings(GetKnownEncodingsRequest) returns (GetKnownEncodingsResponse);
+
+    //метод для сохранения события
+    rpc SaveEvent(SaveEventRequest) returns (SaveEventResponse);
+
+    //добавляем лица в бд
+    rpc AddKnownFace(AddKnownFaceRequest) returns (AddKnownFaceResponse);
+}
+
+//сообщение которое клиент отправляет когда хочет получить лица
+message GetKnownEncodingsRequest {} 
+
+//ответ
+message GetKnownEncodingsResponse {
+    repeated EncodingData encodings = 1;
+}
+
+message EncodingData {
+    string name = 1;
+    bytes encoding = 2;
+}
+
+message SaveEventRequest {
+    string person_name = 1;
+    string image_path = 2;
+}
+
+message SaveEventResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+message AddKnownFaceRequest {
+  string name = 1;
+  bytes encoding = 2; // base64 encoded
+}
+
+message AddKnownFaceResponse {
+    bool success = 1;
+    string message = 2;
+}
+

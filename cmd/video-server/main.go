@@ -12,7 +12,7 @@ import (
 
 const (
 	framePath     = "recording/latest.jpg"
-	captureScript = "scripts/detect_person.py"
+	captureScript = "scripts/detect_person_face_recognition.py"
 )
 
 var (
