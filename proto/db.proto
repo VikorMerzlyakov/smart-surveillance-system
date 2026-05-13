@@ -1,0 +1,43 @@
+syntax = "proto3";
+package db;
+
+option go_package = "./proto;dbpb";
+
+service DatabaseService {
+  // Добавить известное лицо (вызывается из админки или скрипта)
+  rpc AddKnownFace (AddKnownFaceRequest) returns (AddKnownFaceResponse);
+  
+  // Получить все известные лица (для загрузки в Python-сервис при старте)
+  rpc GetKnownFaces (GetKnownFacesRequest) returns (stream KnownFace);
+  
+  // Получить историю событий (для веб-интерфейса)
+  rpc GetEvents (GetEventsRequest) returns (stream Event);
+}
+
+message AddKnownFaceRequest {
+  string name = 1;
+  bytes encoding = 2; // Эмбеддинг лица (float64 array as bytes)
+}
+
+message AddKnownFaceResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message GetKnownFacesRequest {}
+
+message KnownFace {
+  string name = 1;
+  bytes encoding = 2;
+}
+
+message GetEventsRequest {
+  int32 limit = 1; // Сколько последних событий вернуть
+}
+
+message Event {
+  string person_name = 1;
+  float confidence = 2;
+  string timestamp = 3;
+  string image_path = 4; // Путь к сохраненному кадру (если сохраняем)
+}

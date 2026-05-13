@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Вход в систему</title>
+    <style>
+        body { background: #1a1a1a; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; font-family: sans-serif; }
+        form { background: #333; padding: 30px; border-radius: 8px; text-align: center; }
+        input { display: block; margin: 10px auto; padding: 10px; width: 200px; }
+        button { padding: 10px 20px; background: #00ff88; border: none; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <form method="POST" action="/login">
+        <h2>🔐 Авторизация</h2>
+        <input type="text" name="username" placeholder="Логин (admin)" required>
+        <input type="password" name="password" placeholder="Пароль (12345)" required>
+        <button type="submit">Войти</button>
+    </form>
+</body>
+</html>

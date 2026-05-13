@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Админ-панель</title>
+    <style>
+        body { background: #1a1a1a; color: white; font-family: sans-serif; padding: 20px; }
+        .drop-zone { border: 2px dashed #555; padding: 40px; text-align: center; margin-bottom: 20px; cursor: pointer; }
+        .drop-zone:hover { border-color: #00ff88; background: #222; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 10px; border-bottom: 1px solid #444; text-align: left; }
+        button.delete-btn { background: #ff4444; color: white; border: none; padding: 5px 10px; cursor: pointer; }
+        a { color: #00ff88; text-decoration: none; margin-right: 15px; }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="/">🎥 Камера</a>
+        <a href="/admin">⚙️ Админка</a>
+        <a href="/logout">🚪 Выход</a>
+    </nav>
+
+    <h1>Управление лицами</h1>
+    
+    <div class="drop-zone" id="dropZone">
+        Перетащите фото сюда или кликните для выбора<br>
+        <input type="file" id="fileInput" hidden accept="image/*">
+    </div>
+    <input type="text" id="faceName" placeholder="Имя человека" style="padding: 10px; width: 200px;">
+    <button onclick="uploadFace()" style="padding: 10px; background: #00ff88; border: none; cursor: pointer;">Добавить</button>
+
+    <h3>Список известных лиц:</h3>
+    <table id="facesTable">
+        <thead><tr><th>Имя</th><th>Действие</th></tr></thead>
+        <tbody></tbody>
+    </table>
+
+    <script>
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        let selectedFile = null;
+
+        dropZone.onclick = () => fileInput.click();
+        fileInput.onchange = (e) => { selectedFile = e.target.files[0]; dropZone.innerText = `Выбрано: ${selectedFile.name}`; };
+        
+        dropZone.ondragover = (e) => { e.preventDefault(); dropZone.style.borderColor = '#00ff88'; };
+        dropZone.ondragleave = () => { dropZone.style.borderColor = '#555'; };
+        dropZone.ondrop = (e) => {
+            e.preventDefault();
+            selectedFile = e.dataTransfer.files[0];
+            dropZone.innerText = `Выбрано: ${selectedFile.name}`;
+        };
+
+        async function uploadFace() {
+            if (!selectedFile) return alert('Выберите файл!');
+            const name = document.getElementById('faceName').value;
+            if (!name) return alert('Введите имя!');
+
+            const formData = new FormData();
+            formData.append('image', selectedFile);
+            formData.append('name', name);
+
+            const res = await fetch('/api/add-face', { method: 'POST', body: formData });
+            const data = await res.json();
+            alert(data.message || 'Готово');
+            loadFaces();
+        }
+
+        async function loadFaces() {
+            const res = await fetch('/api/faces');
+            const faces = await res.json();
+            const tbody = document.querySelector('#facesTable tbody');
+            tbody.innerHTML = '';
+            faces.forEach(f => {
+                tbody.innerHTML += `<tr><td>${f.name}</td><td><button class="delete-btn" onclick="deleteFace('${f.name}')">Удалить</button></td></tr>`;
+            });
+        }
+
+        async function deleteFace(name) {
+            if(!confirm(`Удалить ${name}?`)) return;
+            await fetch('/api/delete-face', { 
+                method: 'POST', 
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({name: name}) 
+            });
+            loadFaces();
+        }
+
+        loadFaces();
+    </script>
+</body>
+</html>
