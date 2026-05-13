@@ -1,6 +1,0 @@
-#!/home/iktor/projects/smart-surveillance-v2/services/camera-service/venv/bin/python3.9
-import sys
-from face_recognition.face_recognition_cli import main
-if __name__ == '__main__':
-    sys.argv[0] = sys.argv[0].removesuffix('.exe')
-    sys.exit(main())
