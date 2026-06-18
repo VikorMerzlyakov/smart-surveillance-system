@@ -2,6 +2,7 @@ import os
 import cv2
 import grpc
 import logging
+import time # Добавь импорт времени
 from flask import Flask, request, jsonify, Response
 
 # Импорт Proto
@@ -15,13 +16,20 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
+# Глобальные переменные для доступа к кадру (будут установлены в main.py)
+# Используем словарь-контейнер, чтобы избежать проблем с областью видимости
+frame_container = {
+    'latest_frame': None,
+    'lock': None
+}
+
+def set_frame_source(frame_dict, lock_obj):
+    """Функция для передачи ссылок на кадр и лок из main.py"""
+    frame_container['latest_frame'] = frame_dict
+    frame_container['lock'] = lock_obj
+
 def create_app(recognizer_instance, db_addr='localhost:50053'):
     app = Flask(__name__)
-    
-    # Глобальная переменная для стриминга (будет обновляться из main.py)
-    # Чтобы избежать circular imports, используем простой список-контейнер или атрибут объекта
-    app.config['LATEST_FRAME'] = None
-    app.config['FRAME_LOCK'] = None # Будет установлен извне
 
     @app.route('/add-face', methods=['POST'])
     def add_face_http():
@@ -32,8 +40,6 @@ def create_app(recognizer_instance, db_addr='localhost:50053'):
         name = request.form['name']
         
         file_content = file.read()
-        
-        # Используем метод распознавателя для обработки картинки
         encoding_bytes = recognizer_instance.process_uploaded_image(file_content)
         
         if encoding_bytes is None:
@@ -44,7 +50,6 @@ def create_app(recognizer_instance, db_addr='localhost:50053'):
                 stub = db_pb2_grpc.DatabaseServiceStub(channel)
                 response = stub.AddKnownFace(db_pb2.AddKnownFaceRequest(name=name, encoding=encoding_bytes))
                 if response.success:
-                    # Обновляем кэш распознавателя
                     recognizer_instance.load_known_faces() 
                     return jsonify({"success": True, "message": "Face added and cache updated"}), 200
                 else:
@@ -57,23 +62,30 @@ def create_app(recognizer_instance, db_addr='localhost:50053'):
     def video_feed():
         def generate():
             while True:
-                # Берем lock и frame из конфига приложения
-                lock = app.config.get('FRAME_LOCK')
-                frame = app.config.get('LATEST_FRAME')
+                lock = frame_container.get('lock')
+                frame_dict = frame_container.get('latest_frame')
                 
+                frame = None
+                if frame_dict and 'latest_frame' in frame_dict:
+                     frame = frame_dict['latest_frame']
+
                 if lock and frame is not None:
                     with lock:
-                        # Копируем кадр, чтобы не блокировать основной поток надолго
-                        current_frame = frame.copy()
+                        # НЕТ RESIZE! Просто сжимаем оригинальный кадр
+                        # Качество 40 дает хороший баланс между скоростью и четкостью текста
+                        ret, buffer = cv2.imencode('.jpg', frame, [int(cv2.IMWRITE_JPEG_QUALITY), 30])
                     
-                    ret, buffer = cv2.imencode('.jpg', current_frame, [int(cv2.IMWRITE_JPEG_QUALITY), 70])
                     if ret:
                         frame_bytes = buffer.tobytes()
                         yield (b'--frame\r\n'
                                b'Content-Type: image/jpeg\r\n\r\n' + frame_bytes + b'\r\n')
-                import time
-                time.sleep(0.05)
                 
-        return Response(generate(), mimetype='multipart/x-mixed-replace; boundary=frame')
-
+                time.sleep(0.03) 
+                
+        headers = {
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache',
+            'Expires': '0'
+        }
+        return Response(generate(), mimetype='multipart/x-mixed-replace; boundary=frame', headers=headers)
     return app

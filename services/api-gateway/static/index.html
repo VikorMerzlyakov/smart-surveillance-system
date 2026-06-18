@@ -54,6 +54,13 @@
             overflow-y: auto;
         }
 
+        .unknown-person { 
+            color: #ff4444; /* Красный цвет для неизвестных */
+            font-style: italic;
+        }
+        .confidence-high { color: #00ff88; font-weight: bold; }
+        .confidence-low { color: #ffaa00; }
+
         table {
             width: 100%;
             border-collapse: collapse;
@@ -85,6 +92,16 @@
     </style>
 </head>
 <body>
+        <nav style="background-color: #2d2d2d; padding: 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #00ff88;">
+        <div style="font-size: 20px; font-weight: bold; color: #fff;">
+            🎥 Видеоконтроль
+        </div>
+        <div>
+            <a href="/" style="color: #00ff88; text-decoration: none; margin-right: 20px; font-weight: bold;">Камера</a>
+            <a href="/admin" style="color: #fff; text-decoration: none; margin-right: 20px;">Админка</a>
+            <a href="/logout" style="color: #ff4444; text-decoration: none;">Выход</a>
+        </div>
+    </nav>
 
     <h1>👁️ Панель Мониторинга</h1>
 
@@ -92,7 +109,7 @@
         <!-- Блок с видео -->
         <div class="video-box">
             <!-- Подключаемся к Python сервису на порт 5001 -->
-            <img src="http://localhost:5001/video_feed" alt="Live Stream">
+            <img src="http://localhost:5000/video_feed" alt="Live Stream">
         </div>
 
         <!-- Блок с таблицей событий -->
@@ -132,42 +149,32 @@
                 events.slice(0, 20).reverse().forEach(event => {
                     const row = document.createElement('tr');
                     
-                    // --- ИСПРАВЛЕНИЕ ВРЕМЕНИ ---
+                    
                     let timeStr = "--:--:--";
                     if (event.timestamp) {
-                        let dateObj;
-                        
-                        // Если timestamp - число (Unix time)
-                        if (typeof event.timestamp === 'number') {
-                            // Если число маленькое (секунды), умножаем на 1000
-                            const ts = event.timestamp < 10000000000 ? event.timestamp * 1000 : event.timestamp;
-                            dateObj = new Date(ts);
-                        } 
-                        // Если строка (ISO)
-                        else {
-                            dateObj = new Date(event.timestamp);
-                        }
-
+                        // Умножаем на 1000, т.к. Go отдает секунды, а JS ждет миллисекунды
+                        const dateObj = new Date(event.timestamp * 1000);
                         if (dateObj && !isNaN(dateObj.getTime())) {
-                            // Используем локальное время браузера
                             timeStr = dateObj.toLocaleTimeString('ru-RU');
                         }
                     }
                     
-                    // --- ИСПРАВЛЕНИЕ ИМЕНИ ---
+                    // --- ЛОГИКА ОТОБРАЖЕНИЯ ИМЕНИ ---
                     let displayName = event.person_name;
-                    // Если вдруг пришло "Unknown" или пустое имя
-                    if (!displayName || displayName === "Unknown") {
-                        displayName = "Неизвестный";
+                    let nameClass = "";
+                    
+                    if (!displayName || displayName === "Unknown" || displayName === "Unknown") {
+                        displayName = "Unknown";
+                        nameClass = "unknown-person"; // Класс для красного цвета
                     }
 
-                    // Цвет для уверенности
+                    // Цвет уверенности
                     const confClass = event.confidence > 0.6 ? 'confidence-high' : 'confidence-low';
                     const confPercent = (event.confidence * 100).toFixed(1) + '%';
 
                     row.innerHTML = `
                         <td>${timeStr}</td>
-                        <td><strong>${displayName}</strong></td>
+                        <td class="${nameClass}"><strong>${displayName}</strong></td>
                         <td class="${confClass}">${confPercent}</td>
                     `;
                     tbody.appendChild(row);
